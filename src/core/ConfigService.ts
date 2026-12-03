@@ -23,7 +23,11 @@ export class ConfigService {
     return prisma.guild.findUnique({ where: { id: guildId } });
   }
 
-  async addWatchChannel(guildId: string, channelId: string, name?: string): Promise<WatchChannel | null> {
+  async addWatchChannel(
+    guildId: string,
+    channelId: string,
+    name?: string,
+  ): Promise<WatchChannel | null> {
     const existing = await prisma.watchChannel.findUnique({
       where: { guildId_channelId: { guildId, channelId } },
     });

@@ -42,7 +42,9 @@ export const data = new SlashCommandBuilder()
               .addChannelTypes(ChannelType.GuildText),
           )
           .addStringOption((opt) =>
-            opt.setName('name').setDescription('Optional label for this channel (e.g. "ants", "ecology")'),
+            opt
+              .setName('name')
+              .setDescription('Optional label for this channel (e.g. "ants", "ecology")'),
           ),
       )
       .addSubcommand((sub) =>
@@ -57,9 +59,7 @@ export const data = new SlashCommandBuilder()
               .addChannelTypes(ChannelType.GuildText),
           ),
       )
-      .addSubcommand((sub) =>
-        sub.setName('list').setDescription('List all notification channels'),
-      ),
+      .addSubcommand((sub) => sub.setName('list').setDescription('List all notification channels')),
   )
   .addSubcommandGroup((group) =>
     group
@@ -70,7 +70,12 @@ export const data = new SlashCommandBuilder()
           .setName('hour')
           .setDescription('Set daily check hour (UTC)')
           .addIntegerOption((opt) =>
-            opt.setName('hour').setDescription('Hour (0-23)').setRequired(true).setMinValue(0).setMaxValue(23),
+            opt
+              .setName('hour')
+              .setDescription('Hour (0-23)')
+              .setRequired(true)
+              .setMinValue(0)
+              .setMaxValue(23),
           ),
       )
       .addSubcommand((sub) =>
@@ -110,12 +115,8 @@ export const data = new SlashCommandBuilder()
     group
       .setName('apikey')
       .setDescription('Manage SerpApi API key')
-      .addSubcommand((sub) =>
-        sub.setName('set').setDescription('Set your SerpApi API key'),
-      )
-      .addSubcommand((sub) =>
-        sub.setName('usage').setDescription('Show SerpApi usage stats'),
-      ),
+      .addSubcommand((sub) => sub.setName('set').setDescription('Set your SerpApi API key'))
+      .addSubcommand((sub) => sub.setName('usage').setDescription('Show SerpApi usage stats')),
   )
   .addSubcommand((sub) => sub.setName('toggle').setDescription('Enable or disable the watch'))
   .addSubcommand((sub) => sub.setName('status').setDescription('Show current watch configuration'))
@@ -276,7 +277,9 @@ export async function execute(interaction: ChatInputCommandInteraction): Promise
     }
 
     await configService.setSources(guildId, updated);
-    const status = AVAILABLE_SOURCES.map((s) => `${updated.includes(s) ? '✅' : '❌'} ${s}`).join('\n');
+    const status = AVAILABLE_SOURCES.map((s) => `${updated.includes(s) ? '✅' : '❌'} ${s}`).join(
+      '\n',
+    );
     await interaction.reply({
       content: t('commands.watch.sources.updated', lang) + '\n' + status,
       flags: ['Ephemeral'],

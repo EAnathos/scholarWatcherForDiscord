@@ -75,7 +75,9 @@ export function buildKeywordsEmbed(
   }
 
   if (totalPages > 1) {
-    embed.setFooter({ text: t('commands.keywords.list.page', lang, { current: page, total: totalPages }) });
+    embed.setFooter({
+      text: t('commands.keywords.list.page', lang, { current: page, total: totalPages }),
+    });
   }
 
   return embed;
@@ -206,12 +208,12 @@ export function buildUsageEmbed(account: SerpApiAccount, lang: string): EmbedBui
   return new EmbedBuilder()
     .setTitle(t('commands.watch.apikey.usage_title', lang))
     .setColor(0x4285f4)
-    .addFields(
-      {
-        name: t('commands.watch.apikey.plan', lang),
-        value: account.plan_name ?? '—',
-        inline: true,
-      },
-    )
-    .setDescription(`${bar}\n**${remaining}** / ${total} ${t('commands.watch.apikey.remaining', lang).toLowerCase()}`);
+    .addFields({
+      name: t('commands.watch.apikey.plan', lang),
+      value: account.plan_name ?? '—',
+      inline: true,
+    })
+    .setDescription(
+      `${bar}\n**${remaining}** / ${total} ${t('commands.watch.apikey.remaining', lang).toLowerCase()}`,
+    );
 }

@@ -18,9 +18,13 @@ async function main(): Promise<void> {
 
   async function shutdown(): Promise<void> {
     logger.info('Shutting down…');
-    client.destroy();
+    await client.destroy();
     await prisma.$disconnect();
-    try { unlinkSync(HEALTH_FILE); } catch {}
+    try {
+      unlinkSync(HEALTH_FILE);
+    } catch {
+      // health file may not exist
+    }
     process.exit(0);
   }
 

@@ -1,6 +1,7 @@
 import {
   ChannelType,
   Client,
+  type ButtonInteraction,
   type ChatInputCommandInteraction,
   Events,
   GatewayIntentBits,
@@ -65,7 +66,9 @@ export function createBot(): { client: Client; watchService: WatchService } {
   return { client, watchService };
 }
 
-function parseCustomId(customId: string): { action: string; watchChannelId: number; extra?: string } | null {
+function parseCustomId(
+  customId: string,
+): { action: string; watchChannelId: number; extra?: string } | null {
   const parts = customId.split(':');
   if (parts.length < 2) return null;
   const watchChannelId = parseInt(parts[1], 10);
@@ -129,9 +132,7 @@ async function handleInteraction(interaction: Interaction): Promise<void> {
     }
   } catch (error) {
     logger.error({ error }, 'Interaction handler error');
-    const guild = interaction.guildId
-      ? await configService.getGuild(interaction.guildId)
-      : null;
+    const guild = interaction.guildId ? await configService.getGuild(interaction.guildId) : null;
     const lang = guild?.language ?? 'en';
     const errorMsg = t('errors.generic', lang);
 
@@ -146,12 +147,15 @@ async function handleInteraction(interaction: Interaction): Promise<void> {
 }
 
 async function handlePagination(
-  interaction: import('discord.js').ButtonInteraction,
+  interaction: ButtonInteraction,
   lang: string,
   watchChannelId: number,
   requestedPage: number,
 ): Promise<void> {
-  const { keywords, page, totalPages } = await configService.getKeywordsPaginated(watchChannelId, requestedPage);
+  const { keywords, page, totalPages } = await configService.getKeywordsPaginated(
+    watchChannelId,
+    requestedPage,
+  );
   const embed = buildKeywordsEmbed(keywords, lang, page, totalPages);
   const components = buildKeywordsComponents(lang, page, totalPages, watchChannelId);
 

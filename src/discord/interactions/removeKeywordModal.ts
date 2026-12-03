@@ -13,7 +13,11 @@ import { createLogger } from '../../utils/logger.js';
 
 const logger = createLogger('modal:rmkw');
 
-export async function showRemoveModal(interaction: ButtonInteraction, lang: string, watchChannelId: number): Promise<void> {
+export async function showRemoveModal(
+  interaction: ButtonInteraction,
+  lang: string,
+  watchChannelId: number,
+): Promise<void> {
   const modal = new ModalBuilder()
     .setCustomId(`kw_remove_modal:${watchChannelId}`)
     .setTitle(t('commands.keywords.remove.modal_title', lang));
@@ -31,7 +35,10 @@ export async function showRemoveModal(interaction: ButtonInteraction, lang: stri
   await interaction.showModal(modal);
 }
 
-export async function handleRemoveSubmit(interaction: ModalSubmitInteraction, watchChannelId: number): Promise<void> {
+export async function handleRemoveSubmit(
+  interaction: ModalSubmitInteraction,
+  watchChannelId: number,
+): Promise<void> {
   const guildId = interaction.guildId!;
   const guild = await configService.getOrCreateGuild(guildId);
   const lang = guild.language;
@@ -57,7 +64,10 @@ export async function handleRemoveSubmit(interaction: ModalSubmitInteraction, wa
   }
 
   await configService.removeKeyword(watchChannelId, target.id);
-  logger.debug({ guildId, watchChannelId, keywordId: target.id, position }, 'Keyword removed via modal');
+  logger.debug(
+    { guildId, watchChannelId, keywordId: target.id, position },
+    'Keyword removed via modal',
+  );
 
   const { keywords, totalPages } = await configService.getKeywordsPaginated(watchChannelId, 1);
   const embed = buildKeywordsEmbed(keywords, lang, 1, totalPages);

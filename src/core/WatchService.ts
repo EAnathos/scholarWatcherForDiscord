@@ -17,7 +17,7 @@ export class WatchService {
 
   async scheduleAll(): Promise<void> {
     for (const task of scheduledTasks.values()) {
-      task.stop();
+      void task.stop();
     }
     scheduledTasks.clear();
 
@@ -32,7 +32,7 @@ export class WatchService {
 
   scheduleGuild(guildId: string, cronExpression: string): void {
     const existing = scheduledTasks.get(guildId);
-    if (existing) existing.stop();
+    if (existing) void existing.stop();
 
     if (!cron.validate(cronExpression)) {
       logger.error({ guildId, cronExpression }, 'Invalid cron expression');
@@ -50,7 +50,7 @@ export class WatchService {
   unscheduleGuild(guildId: string): void {
     const task = scheduledTasks.get(guildId);
     if (task) {
-      task.stop();
+      void task.stop();
       scheduledTasks.delete(guildId);
     }
   }
@@ -98,7 +98,10 @@ export class WatchService {
     const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
     const keywordValues = wc.keywords.map((k) => k.value);
 
-    logger.info({ guildId, channelId: wc.channelId, keywords: keywordValues.length, sources: sourceKeys }, 'Running search for channel');
+    logger.info(
+      { guildId, channelId: wc.channelId, keywords: keywordValues.length, sources: sourceKeys },
+      'Running search for channel',
+    );
 
     const allRawArticles: RawArticle[] = [];
     for (const adapter of adapters) {
@@ -106,7 +109,10 @@ export class WatchService {
         const results = await adapter.search(keywordValues, since, guildId);
         allRawArticles.push(...results);
       } catch (error) {
-        logger.error({ guildId, channelId: wc.channelId, source: adapter.name, error }, 'Source search failed');
+        logger.error(
+          { guildId, channelId: wc.channelId, source: adapter.name, error },
+          'Source search failed',
+        );
       }
     }
 

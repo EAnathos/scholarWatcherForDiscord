@@ -16,7 +16,11 @@ const logger = createLogger('modal:addkw');
 
 const keywordSchema = z.string().min(2).max(200);
 
-export async function showAddModal(interaction: ButtonInteraction, lang: string, watchChannelId: number): Promise<void> {
+export async function showAddModal(
+  interaction: ButtonInteraction,
+  lang: string,
+  watchChannelId: number,
+): Promise<void> {
   const modal = new ModalBuilder()
     .setCustomId(`kw_add_modal:${watchChannelId}`)
     .setTitle(t('commands.keywords.add.modal_title', lang));
@@ -34,7 +38,10 @@ export async function showAddModal(interaction: ButtonInteraction, lang: string,
   await interaction.showModal(modal);
 }
 
-export async function handleAddSubmit(interaction: ModalSubmitInteraction, watchChannelId: number): Promise<void> {
+export async function handleAddSubmit(
+  interaction: ModalSubmitInteraction,
+  watchChannelId: number,
+): Promise<void> {
   const guildId = interaction.guildId!;
   const guild = await configService.getOrCreateGuild(guildId);
   const lang = guild.language;

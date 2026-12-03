@@ -25,7 +25,10 @@ export class DedupService {
 
     const existingSet = new Set(existing.map((e) => e.externalId));
     const newArticles = articles.filter((a) => !existingSet.has(a.externalId));
-    logger.debug({ guildId, total: articles.length, new: newArticles.length, duplicates: existingSet.size }, 'Dedup completed');
+    logger.debug(
+      { guildId, total: articles.length, new: newArticles.length, duplicates: existingSet.size },
+      'Dedup completed',
+    );
     return newArticles;
   }
 

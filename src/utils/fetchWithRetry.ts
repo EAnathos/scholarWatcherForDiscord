@@ -20,7 +20,10 @@ export async function fetchWithRetry<T>(
     if (!response.ok) {
       if (RETRYABLE_STATUSES.has(response.status) && attempt <= MAX_RETRIES) {
         const delay = BASE_DELAY_MS * Math.pow(2, attempt - 1);
-        logger.warn({ attempt, delay, status: response.status, source }, 'Retryable HTTP error, retrying');
+        logger.warn(
+          { attempt, delay, status: response.status, source },
+          'Retryable HTTP error, retrying',
+        );
         await new Promise((resolve) => setTimeout(resolve, delay));
         return fetchWithRetry<T>(url, options, attempt + 1);
       }
