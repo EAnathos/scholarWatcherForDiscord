@@ -12,14 +12,15 @@ Thanks for your interest in contributing! This guide covers the local setup, the
 - [Pull requests](#pull-requests)
 - [Code conventions](#code-conventions)
 - [Common tasks](#common-tasks)
+- [Tests](#tests)
 - [Deployment](#deployment)
 
 ## Prerequisites
 
-- **Node.js ≥ 22** (the project uses ESM, top-level `await` and `--env-file`)
-- **PostgreSQL** — local instance or a free [Neon](https://neon.tech) database
-- **A Discord application** dedicated to development — create one on the [Discord Developer Portal](https://discord.com/developers/applications), add a bot, and invite it to a test server with the `bot` and `applications.commands` scopes
-- **A SerpApi key** (optional, only to test the Google Scholar source) — [serpapi.com](https://serpapi.com) has a free tier
+- **Rust** (stable, edition 2024): install with [rustup](https://rustup.rs)
+- **PostgreSQL**: a local instance, a Docker container, or a free [Neon](https://neon.tech) database
+- **A Discord application** dedicated to development: create one on the [Discord Developer Portal](https://discord.com/developers/applications), add a bot, and invite it to a test server with the `bot` and `applications.commands` scopes
+- **A SerpApi key** (optional, only to test the Google Scholar source): [serpapi.com](https://serpapi.com) has a free tier
 
 > Never use the production bot token or database for development.
 
@@ -28,89 +29,79 @@ Thanks for your interest in contributing! This guide covers the local setup, the
 ```bash
 git clone https://github.com/EAnathos/scholarWatcherForDiscord.git
 cd scholarWatcherForDiscord
-npm install            # also installs the Git hooks (husky)
-cp .env.example .env   # then fill in the values
+git config core.hooksPath .githooks   # enable the commit hooks
+cp .env.example .env                  # then fill in the values
 ```
 
-Environment variables (validated at startup by `src/config/env.ts`):
+Environment variables (validated at startup by `src/config.rs`; a `.env` file in the working directory is loaded automatically):
 
-| Variable         | Description                                                                          |
-| ---------------- | ------------------------------------------------------------------------------------ |
-| `DISCORD_TOKEN`  | Bot token of your development application                                            |
-| `DISCORD_APP_ID` | Application ID of your development application                                       |
-| `ENCRYPTION_KEY` | 64 hex characters, used to encrypt SerpApi keys stored in the database (AES-256-GCM) |
-| `DATABASE_URL`   | PostgreSQL connection string                                                         |
-| `LOG_LEVEL`      | `debug`, `info` (default), `warn` or `error`                                         |
+| Variable         | Description                                                                   |
+| ---------------- | ----------------------------------------------------------------------------- |
+| `DISCORD_TOKEN`  | Bot token of your development application                                    |
+| `DISCORD_APP_ID` | Application ID of your development application                               |
+| `ENCRYPTION_KEY` | 64 hex characters, encrypts SerpApi keys stored in the database (AES-256-GCM) |
+| `DATABASE_URL`   | PostgreSQL connection string                                                  |
+| `LOG_LEVEL`      | `debug`, `info` (default), `warn` or `error`                                  |
 
-Generate an encryption key with:
+Generate an encryption key with `openssl rand -hex 32`.
+
+Register the slash commands on your test server, then start the bot. Database migrations are applied automatically at startup.
 
 ```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+cargo run -- register --guild=YOUR_TEST_GUILD_ID
+cargo run
 ```
 
-Then initialize the database, register the slash commands on your test server and start the bot:
+Registering commands on a single guild is instant; global registration (`cargo run -- register`) can take up to an hour to propagate.
 
-```bash
-npm run prisma:migrate
-npm run deploy:commands -- --guild=YOUR_TEST_GUILD_ID
-npm run dev
-```
+### Useful commands
 
-Registering commands on a single guild is instant; global registration can take up to an hour to propagate.
-
-### Available scripts
-
-| Command                   | Description                                          |
-| ------------------------- | ---------------------------------------------------- |
-| `npm run dev`             | Start with hot reload (`tsx watch`)                  |
-| `npm run build`           | Compile TypeScript to `dist/`                        |
-| `npm run test`            | Run the test suite (Vitest)                          |
-| `npm run test:watch`      | Run tests in watch mode                              |
-| `npm run lint`            | Lint `src/` with ESLint                              |
-| `npm run format`          | Format `src/` with Prettier                          |
-| `npm run prisma:migrate`  | Create / apply migrations in development             |
-| `npm run prisma:studio`   | Browse the database                                  |
-| `npm run deploy:commands` | Register slash commands (`--guild=ID` for one guild) |
+| Command                                     | Description                                        |
+| ------------------------------------------- | -------------------------------------------------- |
+| `cargo run`                                 | Run the bot                                        |
+| `cargo run -- register [--guild=ID]`        | Register slash commands (globally or on one guild) |
+| `cargo test`                                | Run the tests                                      |
+| `cargo clippy --all-targets -- -D warnings` | Lint (CI fails on any warning)                     |
+| `cargo fmt`                                 | Format the code (`rustfmt.toml`)                   |
+| `cargo build --release`                     | Optimized build in `target/release/scholarwatcher` |
 
 ## Project structure
 
 ```
-Discord (commands/interactions) → Core (services) → Sources (adapters) → Prisma (database)
+Discord (bot) → Watch (runs & scheduling) → Sources (APIs) → Db (PostgreSQL)
 ```
 
 ```
 src/
-├── index.ts               # Entry point
-├── config/env.ts          # Environment validation (Zod)
-├── discord/
-│   ├── client.ts          # Client, event and interaction routing
-│   ├── deploy.ts          # Slash command registration
-│   ├── commands/          # Slash commands (/help, /keywords, /watch)
-│   └── interactions/      # Modal handlers
-├── core/
-│   ├── ConfigService.ts   # Guild / channel / keyword configuration
-│   ├── WatchService.ts    # Cron scheduling and watch runs
-│   └── DedupService.ts    # Article deduplication
-├── sources/
-│   ├── SourceAdapter.ts   # Adapter interface
-│   ├── registry.ts        # Available sources
-│   ├── SerpApiScholar.ts  # Google Scholar via SerpApi
-│   └── AntCatAdapter.ts   # AntCat (ant taxonomy references)
-├── i18n/ + locales/       # i18next setup, en.json (reference) and fr.json
-├── prisma/client.ts       # Prisma client
-└── utils/                 # Embeds, crypto, logger, fetch with retry
-prisma/                    # Schema and migrations
-tests/                     # Vitest tests
-docs/                      # GitHub Pages site (landing page, privacy, ToS)
+├── main.rs              # Entry point: CLI (run / register), wiring, shutdown
+├── config.rs            # Environment validation
+├── crypto.rs            # AES-256-GCM for stored API keys
+├── http.rs              # JSON GET with retries
+├── i18n.rs              # Translations from locales/*.json
+├── db/                  # PostgreSQL repositories (one file per table)
+├── sources/             # Source trait, registry (SourceKind) and adapters
+│   ├── serpapi.rs       #   Google Scholar via SerpApi
+│   └── antcat.rs        #   AntCat (ant taxonomy references)
+├── watch/               # Watch runs, cron parsing and per-guild scheduler
+└── bot/                 # Discord layer (poise / serenity)
+    ├── commands/        #   Slash commands: /help, /keywords, /watch
+    ├── components.rs    #   Buttons and modals
+    ├── custom_id.rs     #   Typed custom IDs of buttons and modals
+    ├── embeds.rs        #   Embeds and message components
+    └── events.rs        #   Gateway events (interactions, guild join/leave)
+locales/                 # en.json (reference) and fr.json
+migrations/              # SQL migrations (sqlx), applied at startup
+tests/fixtures/          # Test data
+docs/                    # GitHub Pages site (landing page, privacy, ToS)
 ```
 
 User documentation (setup, commands, self-hosting, FAQ) lives in the [Wiki](https://github.com/EAnathos/scholarWatcherForDiscord/wiki).
 
 ## Branches
 
-There is **no `develop` branch**: the project has no pre-production environment, and **`master` is production**. Every push to `master` that passes CI is automatically deployed to the VPS.
+There is **no `develop` branch**: the project has no pre-production environment, and **`master` is production**. Every push to `master` that passes CI is automatically built and deployed to the VPS.
 
-- **Never push directly to `master`** — always go through a pull request.
+- **Never push directly to `master`**: always go through a pull request.
 - Create short-lived branches from an up-to-date `master`:
 
   ```bash
@@ -118,16 +109,16 @@ There is **no `develop` branch**: the project has no pre-production environment,
   git switch -c feat/short-description
   ```
 
-- Branch names: `<type>/<short-kebab-description>`, using the same types as commits:
+- Branch names follow `<type>/<short-kebab-description>`, using the same types as commits:
 
   | Prefix                    | Example                       |
   | ------------------------- | ----------------------------- |
   | `feat/`                   | `feat/pubmed-source`          |
   | `fix/`                    | `fix/duplicate-notifications` |
   | `docs/`                   | `docs/self-hosting-guide`     |
-  | `refactor/`               | `refactor/watch-service`      |
-  | `test/`                   | `test/dedup-service`          |
-  | `chore/`, `ci/`, `build/` | `ci/node-24`                  |
+  | `refactor/`               | `refactor/watch-runner`       |
+  | `test/`                   | `test/scheduler`              |
+  | `chore/`, `ci/`, `build/` | `ci/cache-dependencies`       |
 
 - Keep your branch up to date by **rebasing** on `master` (`git pull --rebase origin master`) rather than merging `master` into it.
 - Delete the branch once it is merged.
@@ -135,7 +126,7 @@ There is **no `develop` branch**: the project has no pre-production environment,
 
 ## Commits
 
-Commits follow [Conventional Commits](https://www.conventionalcommits.org/) and are checked by **commitlint** in the `commit-msg` hook.
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/). They are checked by the `commit-msg` hook locally and by CI on pull requests.
 
 ```
 <type>(<optional scope>): <description>
@@ -146,103 +137,115 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) and 
 ```
 
 - **Types**: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
-- **Scopes** (optional): `discord`, `core`, `sources`, `serpapi`, `antcat`, `i18n`, `prisma`, `lint`, …
-- **Description**: in English, imperative mood, lowercase, no trailing period (`add`, not `Added` or `Adds`)
+- **Scopes** (optional): `bot`, `watch`, `sources`, `serpapi`, `antcat`, `db`, `i18n`, `ci`, …
+- **Description**: in English, imperative mood, starting with a lowercase letter, no trailing period (`add`, not `Added` or `Adds`)
 - One logical change per commit; the body explains _why_ when it is not obvious
 - Breaking changes: add `!` after the type (`feat!: …`) and a `BREAKING CHANGE:` footer
 
-Examples from the history:
+Examples:
 
 ```
-feat: add /help command and GitHub Actions CI
-fix: rename remaining ScholarWatch strings to ScholarWatcher
-refactor: replace all logging with Pino child loggers
-build(lint): migrate to ESLint flat config and fix lint errors
+feat(sources): add PubMed source
+fix(watch): skip channels deleted on Discord
+refactor: replace all logging with tracing
+docs: add CONTRIBUTING guide
 ```
 
 ### Git hooks
 
-Installed automatically by `npm install` (husky):
+Enabled with `git config core.hooksPath .githooks`:
 
-- **pre-commit**: `lint-staged` (Prettier + `eslint --fix` on staged files), then `tsc --noEmit`
-- **commit-msg**: `commitlint`
+- **pre-commit**: rejects unformatted code (`cargo fmt --check`)
+- **commit-msg**: rejects messages that do not follow Conventional Commits
 
 Do not bypass them with `--no-verify`.
 
 ## Pull requests
 
-1. Open the PR against `master`, with a Conventional Commits title (e.g. `feat(sources): add PubMed adapter`).
+1. Open the PR against `master`, with a Conventional Commits title (e.g. `feat(sources): add PubMed source`).
 2. Describe what changes and why, and how you tested it. Add screenshots for any change to embeds or messages.
-3. CI must pass: `npm run lint`, `npm run build`, `npm test`.
+3. CI must pass: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` (including database tests against PostgreSQL), and commit messages.
 4. Keep PRs small and focused; open an issue first for larger changes.
-5. Remember that **merging deploys to production**: database migrations and command changes go live immediately.
+5. Remember that **merging deploys to production**: migrations run at the next startup and command changes are registered immediately.
 
 ## Code conventions
 
-- **TypeScript strict, no `any`** — use Prisma-generated types and Zod schemas.
-- **Type imports**: use `import type` (enforced by `@typescript-eslint/consistent-type-imports`).
-- **ESM**: relative imports end in `.js` (`import { t } from '../i18n/index.js'`).
-- **Formatting**: Prettier (`.prettierrc`), applied automatically on commit.
-- **Logging**: use a Pino child logger, never `console.log`:
+- **No warnings**: code must pass `cargo clippy --all-targets -- -D warnings` and `cargo fmt`.
+- **No `unwrap()` / `expect()` outside tests**, except for invariants that cannot fail (e.g. a constant regex). Propagate errors with `?` and `anyhow::Context`.
+- **No `unsafe`.**
+- **Errors**: functions return `anyhow::Result`. Command errors are logged and answered with a generic localized message by `bot::on_error`; do not report them by hand.
+- **Logging**: use `tracing` with structured fields, never `println!`:
 
-  ```ts
-  const logger = createLogger('my-module');
-  logger.info({ guildId }, 'Something happened');
+  ```rust
+  tracing::info!(guild_id = %guild.id, count, "Articles posted");
   ```
 
-- **i18n**: every user-facing string (embeds, replies, modals) goes through `t(key, lang)` — no string literals. Add new keys to `src/locales/en.json` first (reference), then `src/locales/fr.json`. The `i18n-keys` test fails if the two files diverge or if a value is empty.
-- **SerpApi quota**: one SerpApi request per run per guild — keywords are batched with `OR`. Do not introduce per-keyword requests.
-- **Secrets**: SerpApi keys are stored encrypted (`utils/crypto.ts`); never log tokens or keys.
+  Never log tokens, API keys, or URLs that contain them.
+
+- **i18n**: every user-facing string (embeds, replies, modals) goes through `i18n::t` / `i18n::tr`; no string literals. Add new keys to `locales/en.json` first (reference), then `locales/fr.json`. A test fails if the two files diverge or if a value is empty.
+- **SQL**: queries live in `src/db/`, one file per table, with bound parameters (`$1`) only; never interpolate user input into SQL. Tables and columns keep the camelCase names inherited from the original schema (`"Guild"."cronSchedule"`).
+- **SerpApi quota**: one SerpApi request per watch channel and run, keywords joined with `OR`. Do not introduce per-keyword requests.
+- **Secrets**: SerpApi keys are stored encrypted (`crypto.rs`); the format must stay compatible with existing values.
 
 ## Common tasks
 
 ### Add a source
 
-1. Create `src/sources/MySource.ts` implementing `SourceAdapter`:
+1. Create `src/sources/my_source.rs` with a struct implementing the `Source` trait:
 
-   ```ts
-   export interface SourceAdapter {
-     readonly name: string;
-     search(keywords: string[], since: Date, guildId: string): Promise<RawArticle[]>;
+   ```rust
+   pub trait Source {
+       async fn search(&self, guild: &Guild, keywords: &[String]) -> Result<Vec<NewArticle>>;
    }
    ```
 
-2. Use `fetchWithRetry` for HTTP calls and return `RawArticle` objects (deduplication is handled by `DedupService`).
-3. Register it in `src/sources/registry.ts` — it then automatically appears in `/watch sources`.
-4. Add `tests/my-source.test.ts` (mock `fetch` and Prisma; see `tests/antcat-adapter.test.ts`). **Every adapter must come with a test.**
+   Use `http::get_json` for HTTP calls and give each article a stable `external_id` (deduplication relies on it).
+
+2. In `src/sources/mod.rs`, add a `SourceKind` variant (with its `#[name]`), its `as_str` value, a field in `Sources`, and the `match` arm in `Sources::search`. The compiler points at every place to update. The source then appears in `/watch sources`.
+3. Instantiate it in `main.rs`.
+4. **Every source must come with tests**: put the parsing logic in plain functions and test them, and/or mock the API with `wiremock` (see `serpapi.rs`).
 5. Document the source in the README and the Wiki.
 
 ### Add or change a slash command
 
-1. Create or edit a file in `src/discord/commands/` exporting `data` (the builder) and `execute`.
-2. Register it in `src/discord/client.ts` (the `commands` map) and in `src/discord/deploy.ts`.
+1. Add a function with `#[poise::command(slash_command, ...)]` in `src/bot/commands/` (doc comment = command description). Subcommands are listed in `subcommands(...)`.
+2. Register top-level commands in `src/bot/commands/mod.rs`.
 3. Add the i18n keys used in responses.
-4. Run `npm run deploy:commands -- --guild=ID` to see it on your test server.
+4. Run `cargo run -- register --guild=ID` to see it on your test server.
+
+Buttons and modals use a typed `CustomId` (`src/bot/custom_id.rs`) and are handled in `src/bot/components.rs`.
 
 ### Change the database schema
 
-1. Edit `prisma/schema.prisma`.
-2. Run `npm run prisma:migrate` and give the migration a descriptive name; commit the generated folder in `prisma/migrations/`.
-3. Migrations are applied in production with `prisma migrate deploy` on merge: they must be **backward compatible** with existing data (default values for new required columns, no destructive change without a data migration).
+1. Add a new file in `migrations/` named `<YYYYMMDDHHMMSS>_<description>.sql`. **Never edit a migration that has already been merged.**
+2. Update the matching repository in `src/db/` and its tests.
+3. Migrations are applied automatically when the bot starts. Since merging deploys to production, they must be **backward compatible** with existing data (default values for new required columns, no destructive change without a data migration).
 
-### Tests
+## Tests
 
-Tests live in `tests/` and use Vitest. Modules that read the environment need stubbed variables **before** being imported:
-
-```ts
-vi.stubEnv('DISCORD_TOKEN', 'test');
-vi.stubEnv('DISCORD_APP_ID', 'test');
-vi.stubEnv('ENCRYPTION_KEY', '0'.repeat(64));
-vi.stubEnv('DATABASE_URL', 'postgresql://test:test@localhost:5432/test');
-
-const { MySource } = await import('../src/sources/MySource.js');
+```bash
+cargo test
 ```
 
-Tests must not hit the network or a real database: mock `fetch` and `src/prisma/client.js`.
+Unit tests live next to the code (`#[cfg(test)] mod tests`). They must not hit the network: mock HTTP APIs with `wiremock`.
+
+Database tests (`src/db/tests.rs`) run only when `TEST_DATABASE_URL` points to a PostgreSQL server where the user may create databases; each test uses its own throwaway database. They always run in CI. To run them locally:
+
+```bash
+docker run -d --rm --name sw-pg -e POSTGRES_PASSWORD=test -p 5432:5432 postgres:17-alpine
+TEST_DATABASE_URL=postgresql://postgres:test@localhost:5432/postgres cargo test
+```
 
 ## Deployment
 
-For reference (maintainers only): when CI passes on `master`, the `Deploy to VPS` workflow connects over SSH and runs `npm ci`, `prisma generate`, `npm run build`, `prisma migrate deploy`, registers the commands globally, then restarts the bot with PM2 (`ecosystem.config.cjs`). It can also be triggered manually from the Actions tab.
+For reference (maintainers only): on every push to `master`, CI builds a release binary on Ubuntu 22.04 and the `deploy` job:
+
+1. copies it to the VPS (`bin/scholarwatcher` in the repository checkout),
+2. pulls the repository (for `ecosystem.config.cjs`),
+3. registers the slash commands globally (`scholarwatcher register`),
+4. restarts the bot with PM2 (`ecosystem.config.cjs`); migrations run at startup.
+
+It can also be triggered manually from the Actions tab (`workflow_dispatch` on `master`). The VPS needs PM2 and a `.env` file, but no Rust toolchain.
 
 See the [Self-Hosting](https://github.com/EAnathos/scholarWatcherForDiscord/wiki/Self-Hosting) page to run your own instance.
 
