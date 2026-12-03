@@ -5,11 +5,12 @@ on:
     workflows: [CI]
     types: [completed]
     branches: [master]
+  workflow_dispatch:
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    if: github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
 
     steps:
       - name: Deploy via SSH
@@ -18,9 +19,14 @@ jobs:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
-          passphrase: ${{ secrets.SSH_KEY_PASS }}
           script: |
-            cd ~/eanathos/scholarWatchForDiscord
+            set -e
+            cd ~/eanathos/scholarWatcherForDiscord
             git pull
-            docker compose up -d --build
-            docker compose exec -T bot node dist/discord/deploy.js
+            npm ci --no-audit --no-fund
+            npx prisma generate
+            npm run build
+            npx prisma migrate deploy
+            node --env-file=.env dist/discord/deploy.js
+            pm2 startOrRestart ecosystem.config.cjs --update-env
+            pm2 save

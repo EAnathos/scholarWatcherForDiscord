@@ -1,5 +1,5 @@
 {
-  "name": "scholarwatchfordiscord",
+  "name": "scholarwatcherfordiscord",
   "version": "1.0.0",
   "description": "Discord bot for automated bibliographic monitoring via Google Scholar",
   "type": "module",

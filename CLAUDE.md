@@ -1,4 +1,4 @@
-# ScholarWatchForDiscord
+# ScholarWatcherForDiscord
 
 Discord bot for automated bibliographic monitoring. Watches Google Scholar (via SerpApi) for new publications matching user-defined keywords and posts notifications to configured channels. Supports multiple watch channels per guild, each with its own keyword list.
 
@@ -11,8 +11,8 @@ Discord bot for automated bibliographic monitoring. Watches Google Scholar (via 
 - `npm run prisma:migrate` — run database migrations
 - `npm run deploy:commands` — register Discord slash commands globally (local dev)
 - `npm run deploy:commands -- --guild=ID` — register commands on a single guild (instant)
-- `docker compose exec bot node dist/discord/deploy.js` — register commands from Docker
-- `docker compose exec bot node dist/discord/deploy.js --guild=ID` — register on a single guild from Docker
+- `node --env-file=.env dist/discord/deploy.js` — register commands in production (VPS, after build)
+- `pm2 restart scholarwatcher` — restart the bot in production (see `ecosystem.config.cjs`)
 
 ## Architecture
 

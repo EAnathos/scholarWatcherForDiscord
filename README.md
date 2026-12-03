@@ -1,11 +1,11 @@
-# ScholarWatchForDiscord
+# ScholarWatcherForDiscord
 
 > Automated bibliographic monitoring bot for Discord — track new scientific publications across any field.
 
 [![Node.js](https://img.shields.io/badge/node-%3E%3D22-brightgreen)](https://nodejs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-ScholarWatchForDiscord monitors Google Scholar for new publications matching your keywords and delivers them as Discord notifications. Each server configures its own keywords, schedule, and notification channels. The bot works for any research domain, from myrmecology to astrophysics.
+ScholarWatcherForDiscord monitors Google Scholar for new publications matching your keywords and delivers them as Discord notifications. Each server configures its own keywords, schedule, and notification channels. The bot works for any research domain, from myrmecology to astrophysics.
 
 ## Features
 
@@ -15,7 +15,7 @@ ScholarWatchForDiscord monitors Google Scholar for new publications matching you
 - **Bilingual** — English by default, French available per server
 - **Deduplication** — articles are tracked to avoid repeat notifications
 - **Customizable schedule** — daily hour or full cron expression
-- **Docker deployment** — one command to run
+- **Easy self-hosting** — Node.js + any PostgreSQL (e.g. Neon)
 
 ![Keywords list](docs/screenshots/keywords-list.png)
 ![Notification embed](docs/screenshots/notification.png)
@@ -35,7 +35,7 @@ Full documentation is available on the **[Wiki](https://github.com/EAnathos/scho
 
 - [Getting Started](https://github.com/EAnathos/scholarWatcherForDiscord/wiki/Getting-Started) — setup guide
 - [Commands](https://github.com/EAnathos/scholarWatcherForDiscord/wiki/Commands) — full command reference
-- [Self-Hosting](https://github.com/EAnathos/scholarWatcherForDiscord/wiki/Self-Hosting) — Docker and manual deployment
+- [Self-Hosting](https://github.com/EAnathos/scholarWatcherForDiscord/wiki/Self-Hosting) — deployment guide
 - [FAQ](https://github.com/EAnathos/scholarWatcherForDiscord/wiki/FAQ) — frequently asked questions
 
 ## Legal
