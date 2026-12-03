@@ -1,0 +1,36 @@
+[package]
+name = "scholarwatcher"
+version = "2.0.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Discord bot for automated bibliographic monitoring via Google Scholar"
+license = "MIT"
+repository = "https://github.com/EAnathos/scholarWatcherForDiscord"
+publish = false
+
+[dependencies]
+aes-gcm = "0.10"
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+croner = "5"
+dotenvy = "0.15"
+hex = "0.4"
+poise = "0.7"
+rand = "0.8"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+sqlx = { version = "0.8", default-features = false, features = ["chrono", "macros", "migrate", "postgres", "runtime-tokio", "tls-rustls"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "time"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "test-util"] }
+wiremock = "0.6"
+
+[profile.release]
+lto = "thin"
+strip = true
