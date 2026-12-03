@@ -1,0 +1,18 @@
+#!/bin/sh
+# Enforces Conventional Commits: <type>(<scope>)!: <description>
+# Enable with: git config core.hooksPath .githooks
+
+first_line=$(head -n 1 "$1")
+types="feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert"
+
+case "$first_line" in
+  Merge\ *|Revert\ *|fixup!\ *|squash!\ *) exit 0 ;;
+esac
+
+if ! printf '%s' "$first_line" | grep -Eq "^($types)(\([a-z0-9-]+\))?!?: [^A-Z].{0,98}[^.]$"; then
+  echo "✖ Commit message does not follow Conventional Commits:" >&2
+  echo "    $first_line" >&2
+  echo "  Expected: <type>(<optional scope>): <lowercase description, no final period>" >&2
+  echo "  Types: ${types}" | sed 's/|/, /g' >&2
+  exit 1
+fi
