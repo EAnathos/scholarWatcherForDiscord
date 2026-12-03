@@ -8,7 +8,7 @@ const logger = createLogger('main');
 import { unlinkSync } from 'node:fs';
 
 async function main(): Promise<void> {
-  logger.info('Starting ScholarWatch bot…');
+  logger.info('Starting ScholarWatcher bot…');
 
   await prisma.$connect();
   logger.info('Database connected');

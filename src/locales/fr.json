@@ -30,8 +30,8 @@
       }
     },
     "help": {
-      "title": "📖 Aide ScholarWatch",
-      "description": "ScholarWatch surveille Google Scholar pour les nouvelles publications et vous notifie sur Discord.",
+      "title": "📖 Aide ScholarWatcher",
+      "description": "ScholarWatcher surveille Google Scholar pour les nouvelles publications et vous notifie sur Discord.",
       "fields": {
         "getting_started": "Pour commencer",
         "apikey_desc": "Définir votre clé API SerpApi",
@@ -130,7 +130,7 @@
       "link": "Lien"
     },
     "welcome": {
-      "title": "👋 ScholarWatch est prêt !",
+      "title": "👋 ScholarWatcher est prêt !",
       "description": "Je surveille les publications scientifiques et vous notifie des nouveaux résultats.\n\nPour commencer :\n• `/watch channel add #salon` — ajouter un salon de veille\n• `/keywords` — gérer les mots-clés d'un salon\n• `/watch status` — voir la configuration actuelle"
     }
   },
