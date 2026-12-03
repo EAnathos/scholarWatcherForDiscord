@@ -2,7 +2,8 @@
 
 > Automated bibliographic monitoring bot for Discord — track new scientific publications across any field.
 
-[![Node.js](https://img.shields.io/badge/node-%3E%3D22-brightgreen)](https://nodejs.org/)
+[![CI](https://github.com/EAnathos/scholarWatcherForDiscord/actions/workflows/ci.yml/badge.svg)](https://github.com/EAnathos/scholarWatcherForDiscord/actions/workflows/ci.yml)
+[![Rust](https://img.shields.io/badge/rust-2024-orange)](https://www.rust-lang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ScholarWatcherForDiscord monitors Google Scholar (via [SerpApi](https://serpapi.com)) for new publications matching your keywords and delivers them as Discord notifications. Each server configures its own keywords, schedule, and notification channels. The bot works for any research domain, from myrmecology to astrophysics.
@@ -16,7 +17,7 @@ ScholarWatcherForDiscord monitors Google Scholar (via [SerpApi](https://serpapi.
 - **Bilingual** — English by default, French available per server
 - **Deduplication** — articles are tracked to avoid repeat notifications
 - **Customizable schedule** — daily hour or full cron expression
-- **Easy self-hosting** — Node.js + any PostgreSQL (e.g. Neon)
+- **Easy self-hosting** — a single binary + any PostgreSQL (e.g. Neon), migrations applied at startup
 
 ![Keywords list](docs/screenshots/keywords-list.png)
 ![Notification embed](docs/screenshots/notification.png)
@@ -29,6 +30,17 @@ See the **[Getting Started](https://github.com/EAnathos/scholarWatcherForDiscord
 2. Add a watch channel: `/watch channel add #channel`
 3. Add keywords: `/keywords`
 4. Enable the watch: `/watch toggle`
+
+## Self-hosting in short
+
+```bash
+cargo build --release
+cp .env.example .env                     # fill in the values
+./target/release/scholarwatcher register # register slash commands (once, and after command changes)
+./target/release/scholarwatcher          # run the bot
+```
+
+See the [Self-Hosting](https://github.com/EAnathos/scholarWatcherForDiscord/wiki/Self-Hosting) page for details.
 
 ## Documentation
 
