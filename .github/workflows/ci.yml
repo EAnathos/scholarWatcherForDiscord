@@ -88,7 +88,8 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
           source: scholarwatcher
-          target: ~/eanathos/scholarWatcherForDiscord/bin/new
+          # Relative to the SSH user's home directory.
+          target: eanathos/scholarWatcherForDiscord/bin/new
       - name: Restart bot
         uses: appleboy/ssh-action@v1.2.0
         with:
@@ -102,6 +103,7 @@ jobs:
             chmod +x bin/new/scholarwatcher
             mv bin/new/scholarwatcher bin/scholarwatcher
             rmdir bin/new
+            rm -rf node_modules dist   # leftovers of the former Node.js version
             ./bin/scholarwatcher register
             pm2 delete scholarwatcher 2>/dev/null || true
             pm2 start ecosystem.config.cjs
