@@ -1,5 +1,5 @@
 //! AntCat (antcat.org), the ant taxonomy reference catalog. Not keyword-based:
-//! each guild keeps a cursor on the last reference ID it has seen.
+//! a guild-wide feed, with a per-guild cursor on the last reference ID seen.
 
 use anyhow::Result;
 use reqwest::Client;
@@ -44,11 +44,6 @@ impl AntCat {
 
 impl Source for AntCat {
     async fn search(&self, guild: &Guild, _keywords: &[String]) -> Result<Vec<NewArticle>> {
-        // Re-read the cursor: it may have moved since `guild` was loaded
-        // (one search runs per watch channel).
-        let Some(guild) = self.db.get_guild(&guild.id).await? else {
-            return Ok(Vec::new());
-        };
         let last_ref_id = guild.antcat_last_ref_id;
         tracing::info!(guild_id = %guild.id, last_ref_id, "Searching AntCat from cursor");
 

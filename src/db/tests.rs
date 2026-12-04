@@ -71,7 +71,9 @@ async fn baseline_is_a_no_op_on_prisma_databases() {
     let db = Db::connect(&test_db.url).await.unwrap();
     let guild = db.get_guild("g1").await.unwrap().unwrap();
     assert_eq!(guild.serp_api_key.as_deref(), Some("aa:bb:cc"));
-    assert_eq!(guild.source_list(), vec![SourceKind::SerpApi, SourceKind::AntCat]);
+    // Channels inherit the sources that were configured on their guild.
+    let channel = db.get_watch_channel("g1", "c1").await.unwrap().unwrap();
+    assert_eq!(channel.source_list(), vec![SourceKind::SerpApi, SourceKind::AntCat]);
     assert_eq!(db.keyword_values(1).await.unwrap(), vec!["Formicidae"]);
     assert!(db.filter_new_articles("g1", vec![article("a1")]).await.unwrap().is_empty());
 
@@ -88,11 +90,10 @@ async fn repositories_work_on_a_fresh_database() {
     assert_eq!((guild.cron_schedule.as_str(), guild.language.as_str(), guild.enabled), ("0 4 * * *", "en", true));
     db.set_language("g1", "fr").await.unwrap();
     db.set_cron_schedule("g1", "0 6 * * *").await.unwrap();
-    db.set_sources("g1", &[SourceKind::AntCat]).await.unwrap();
     db.set_antcat_cursor("g1", 200).await.unwrap();
     let guild = db.get_or_create_guild("g1").await.unwrap();
     assert_eq!((guild.language.as_str(), guild.cron_schedule.as_str()), ("fr", "0 6 * * *"));
-    assert_eq!((guild.source_list(), guild.antcat_last_ref_id), (vec![SourceKind::AntCat], 200));
+    assert_eq!(guild.antcat_last_ref_id, 200);
     assert!(!db.toggle_enabled("g1").await.unwrap().enabled);
     assert!(db.toggle_enabled("g1").await.unwrap().enabled);
 
@@ -102,6 +103,12 @@ async fn repositories_work_on_a_fresh_database() {
     assert!(db.add_watch_channel("g1", "c1", None).await.unwrap().is_none());
     assert_eq!(db.enabled_guilds().await.unwrap().len(), 1);
     assert!(db.get_watch_channel_by_id("other-guild", channel.id).await.unwrap().is_none());
+
+    // Sources per channel
+    assert_eq!(channel.source_list(), vec![SourceKind::SerpApi], "new channels default to SerpApi");
+    db.set_channel_sources(channel.id, &[SourceKind::AntCat]).await.unwrap();
+    let channel = db.get_watch_channel("g1", "c1").await.unwrap().unwrap();
+    assert_eq!(channel.source_list(), vec![SourceKind::AntCat]);
 
     // Keywords and pagination
     for i in 1..=30 {
@@ -117,6 +124,7 @@ async fn repositories_work_on_a_fresh_database() {
 
     let summaries = db.watch_channel_summaries("g1").await.unwrap();
     assert_eq!((summaries[0].name.as_deref(), summaries[0].keyword_count), (Some("ants"), 29));
+    assert_eq!(summaries[0].source_list(), vec![SourceKind::AntCat]);
 
     // Deduplication
     let fresh = db.filter_new_articles("g1", vec![article("a1"), article("a2"), article("a1")]).await.unwrap();

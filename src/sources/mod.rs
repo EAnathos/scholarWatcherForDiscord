@@ -16,8 +16,8 @@ pub use serpapi::{SerpApi, SerpApiAccount};
 use crate::db::{Guild, NewArticle};
 
 pub trait Source {
-    /// Searches new publications for a guild. Sources that are not keyword-based
-    /// (e.g. AntCat) may ignore `keywords`.
+    /// Searches new publications for a guild. Sources whose
+    /// [`SourceKind::uses_keywords`] is false receive no keywords.
     async fn search(&self, guild: &Guild, keywords: &[String]) -> Result<Vec<NewArticle>>;
 }
 
@@ -31,6 +31,26 @@ pub enum SourceKind {
 
 impl SourceKind {
     pub const ALL: [Self; 2] = [Self::SerpApi, Self::AntCat];
+
+    /// Keyword sources are queried once per watch channel with its keywords.
+    /// The others are guild-wide feeds, queried once per run and posted to
+    /// every channel that enables them.
+    pub fn uses_keywords(self) -> bool {
+        match self {
+            Self::SerpApi => true,
+            Self::AntCat => false,
+        }
+    }
+
+    /// Parses a stored comma-separated list. Unknown names are ignored.
+    pub fn parse_list(list: &str) -> Vec<Self> {
+        list.split(',').filter_map(|s| s.parse().ok()).collect()
+    }
+
+    /// Comma-separated list, as stored in the database.
+    pub fn join(kinds: &[Self]) -> String {
+        kinds.iter().copied().map(Self::as_str).collect::<Vec<_>>().join(",")
+    }
 
     /// Identifier stored in the database and shown to users.
     pub fn as_str(self) -> &'static str {
@@ -66,5 +86,17 @@ impl Sources {
             SourceKind::SerpApi => self.serpapi.search(guild, keywords).await,
             SourceKind::AntCat => self.antcat.search(guild, keywords).await,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_and_joins_lists() {
+        assert_eq!(SourceKind::parse_list("serpapi,unknown,antcat"), vec![SourceKind::SerpApi, SourceKind::AntCat]);
+        assert_eq!(SourceKind::parse_list(""), vec![]);
+        assert_eq!(SourceKind::join(&[SourceKind::AntCat, SourceKind::SerpApi]), "antcat,serpapi");
     }
 }

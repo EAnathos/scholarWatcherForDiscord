@@ -1,7 +1,6 @@
 use anyhow::Result;
 
 use super::Db;
-use crate::sources::SourceKind;
 
 #[derive(Debug, Clone, sqlx::FromRow)]
 #[sqlx(rename_all = "camelCase")]
@@ -10,19 +9,11 @@ pub struct Guild {
     pub cron_schedule: String,
     pub language: String,
     pub enabled: bool,
-    pub sources: String,
     pub antcat_last_ref_id: i32,
     pub serp_api_key: Option<String>,
 }
 
-impl Guild {
-    /// Enabled sources, in configuration order. Unknown names are ignored.
-    pub fn source_list(&self) -> Vec<SourceKind> {
-        self.sources.split(',').filter_map(|s| s.parse().ok()).collect()
-    }
-}
-
-const COLUMNS: &str = r#""id", "cronSchedule", "language", "enabled", "sources", "antcatLastRefId", "serpApiKey""#;
+const COLUMNS: &str = r#""id", "cronSchedule", "language", "enabled", "antcatLastRefId", "serpApiKey""#;
 
 impl Db {
     pub async fn get_guild(&self, id: &str) -> Result<Option<Guild>> {
@@ -54,11 +45,6 @@ impl Db {
 
     pub async fn set_language(&self, id: &str, language: &str) -> Result<()> {
         self.update_guild(id, r#""language" = $2"#, language).await
-    }
-
-    pub async fn set_sources(&self, id: &str, sources: &[SourceKind]) -> Result<()> {
-        let joined = sources.iter().copied().map(SourceKind::as_str).collect::<Vec<_>>().join(",");
-        self.update_guild(id, r#""sources" = $2"#, &joined).await
     }
 
     /// Stores an already encrypted SerpApi key.

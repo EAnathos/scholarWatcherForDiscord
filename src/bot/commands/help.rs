@@ -43,7 +43,7 @@ pub async fn help(ctx: Context<'_>) -> Result<(), Error> {
                 ("/watch status", "status_desc"),
                 ("/watch schedule hour <0-23>", "schedule_desc"),
                 ("/watch language <en|fr>", "language_desc"),
-                ("/watch sources <source>", "sources_desc"),
+                ("/watch sources <source> [#channel]", "sources_desc"),
                 ("/watch run", "run_desc"),
             ]),
             false,

@@ -201,7 +201,9 @@ Do not bypass them with `--no-verify`.
 
    Use `http::get_json` for HTTP calls and give each article a stable `external_id` (deduplication relies on it).
 
-2. In `src/sources/mod.rs`, add a `SourceKind` variant (with its `#[name]`), its `as_str` value, a field in `Sources`, and the `match` arm in `Sources::search`. The compiler points at every place to update. The source then appears in `/watch sources`.
+2. In `src/sources/mod.rs`, add a `SourceKind` variant (with its `#[name]`), its `as_str` and `uses_keywords` values, a field in `Sources`, and the `match` arm in `Sources::search`. The compiler points at every place to update. The source then appears in `/watch sources`.
+
+   Sources are enabled per watch channel. Keyword sources (`uses_keywords` = true) are queried once per channel with its keywords; the others are guild-wide feeds, queried once per run and posted to every channel that enables them.
 3. Instantiate it in `main.rs`.
 4. **Every source must come with tests**: put the parsing logic in plain functions and test them, and/or mock the API with `wiremock` (see `serpapi.rs`).
 5. Document the source in the README and the Wiki.

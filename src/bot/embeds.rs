@@ -123,7 +123,6 @@ pub struct StatusView<'a> {
     pub channels: &'a [WatchChannelSummary],
     pub cron_schedule: &'a str,
     pub language: &'a str,
-    pub sources: &'a [SourceKind],
     pub enabled: bool,
     pub has_serpapi_key: bool,
 }
@@ -134,12 +133,14 @@ pub fn status(view: &StatusView<'_>, lang: &str) -> CreateEmbed {
     } else {
         view.channels
             .iter()
-            .map(|c| format!("<#{}>{} ({})", c.channel_id, channel_label(c.name.as_deref()), c.keyword_count))
+            .map(|c| {
+                let sources = source_names(&c.source_list());
+                format!("<#{}>{} ({} · {sources})", c.channel_id, channel_label(c.name.as_deref()), c.keyword_count)
+            })
             .collect::<Vec<_>>()
             .join("\n")
     };
     let total_keywords: i64 = view.channels.iter().map(|c| c.keyword_count).sum();
-    let sources = view.sources.iter().copied().map(SourceKind::as_str).collect::<Vec<_>>().join(", ");
 
     CreateEmbed::new()
         .title(t(lang, "commands.watch.status.title"))
@@ -147,10 +148,14 @@ pub fn status(view: &StatusView<'_>, lang: &str) -> CreateEmbed {
         .field(t(lang, "commands.watch.status.channels"), channels, false)
         .field(t(lang, "commands.watch.status.schedule"), format!("`{}`", view.cron_schedule), true)
         .field(t(lang, "commands.watch.status.language"), view.language.to_uppercase(), true)
-        .field(t(lang, "commands.watch.status.sources"), sources, true)
         .field(t(lang, "commands.watch.status.active"), yes_no(view.enabled, lang), true)
         .field(t(lang, "commands.watch.status.keywords_count"), total_keywords.to_string(), true)
         .field(t(lang, "commands.watch.status.api_key"), yes_no(view.has_serpapi_key, lang), true)
+}
+
+/// Human-readable list of sources, e.g. `serpapi, antcat`.
+pub fn source_names(sources: &[SourceKind]) -> String {
+    sources.iter().copied().map(SourceKind::as_str).collect::<Vec<_>>().join(", ")
 }
 
 /// ` — *name*` suffix for labelled watch channels.
