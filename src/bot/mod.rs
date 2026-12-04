@@ -14,8 +14,8 @@ use poise::{CreateReply, FrameworkError};
 
 use crate::config::Config;
 use crate::crypto::Crypto;
-use crate::db::{Db, Guild};
-use crate::i18n::{DEFAULT_LANG, t};
+use crate::db::{Db, Guild, WatchChannel};
+use crate::i18n::{DEFAULT_LANG, t, tr};
 use crate::sources::SerpApi;
 use crate::watch::Scheduler;
 
@@ -94,6 +94,22 @@ pub async fn register_commands(config: &Config, guild: Option<serenity::GuildId>
 async fn current_guild(ctx: Context<'_>) -> Result<Guild> {
     let guild_id = ctx.guild_id().ok_or_else(|| anyhow::anyhow!("command used outside a guild"))?;
     ctx.data().db.get_or_create_guild(&guild_id.to_string()).await
+}
+
+/// Watch channel targeted by a command: the `channel` option, or else the
+/// current channel. Replies with an error and returns `None` if it is not watched.
+async fn target_watch_channel(
+    ctx: Context<'_>,
+    guild: &Guild,
+    channel: Option<serenity::GuildChannel>,
+) -> Result<Option<WatchChannel>> {
+    let channel_id = channel.map_or(ctx.channel_id(), |c| c.id).to_string();
+    let watch_channel = ctx.data().db.get_watch_channel(&guild.id, &channel_id).await?;
+    if watch_channel.is_none() {
+        let mention = format!("<#{channel_id}>");
+        reply(ctx, tr(&guild.language, "errors.not_a_watch_channel", &[("channel", &mention)])).await?;
+    }
+    Ok(watch_channel)
 }
 
 async fn reply(ctx: Context<'_>, content: impl Into<String>) -> Result<()> {

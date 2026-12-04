@@ -3,7 +3,6 @@
     "keywords": {
       "title": "Mots-clés",
       "description": "Gérer les mots-clés de veille d'un salon",
-      "not_a_watch_channel": "{{channel}} n'est pas un salon de veille. Utilisez `/watch channel add` d'abord, ou spécifiez un salon avec l'option `channel`.",
       "list": {
         "title": "📚 Mots-clés de veille",
         "empty": "Aucun mot-clé configuré. \nCliquez sur **➕ Ajouter** pour commencer !",
@@ -42,7 +41,7 @@
         "status_desc": "Afficher la configuration actuelle",
         "schedule_desc": "Définir l'heure de vérification quotidienne (UTC)",
         "language_desc": "Changer la langue du bot",
-        "sources_desc": "Activer/désactiver une source",
+        "sources_desc": "Activer/désactiver une source pour un salon",
         "run_desc": "Forcer une vérification immédiate",
         "links": "Liens",
         "documentation": "Documentation",
@@ -79,8 +78,8 @@
         "success": "Langue réglée sur **{{language}}**."
       },
       "sources": {
-        "description": "Choisir les sources à utiliser",
-        "updated": "Sources mises à jour :",
+        "description": "Choisir les sources d'un salon de veille",
+        "updated": "Sources mises à jour pour {{channel}} :",
         "min_one": "Vous devez garder au moins une source activée."
       },
       "toggle": {
@@ -94,7 +93,6 @@
         "channels": "Salons",
         "schedule": "Planning",
         "language": "Langue",
-        "sources": "Sources",
         "active": "Actif",
         "keywords_count": "Mots-clés",
         "api_key": "Clé SerpApi",
@@ -136,6 +134,7 @@
   },
   "errors": {
     "no_permission": "Vous avez besoin de la permission **Gérer le serveur** pour utiliser cette commande.",
-    "generic": "Une erreur est survenue. Veuillez réessayer plus tard."
+    "generic": "Une erreur est survenue. Veuillez réessayer plus tard.",
+    "not_a_watch_channel": "{{channel}} n'est pas un salon de veille. Utilisez `/watch channel add` d'abord, ou spécifiez un salon avec l'option `channel`."
   }
 }

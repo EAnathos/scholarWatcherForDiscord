@@ -11,7 +11,7 @@ ScholarWatcherForDiscord monitors Google Scholar (via [SerpApi](https://serpapi.
 ## Features
 
 - **Generic** — no hardcoded domain, everything is driven by keywords
-- **Multiple sources** — Google Scholar via SerpApi (bring your own key), plus [AntCat](https://antcat.org) for ant taxonomy references
+- **Multiple sources** — Google Scholar via SerpApi (bring your own key), plus [AntCat](https://antcat.org) for new ant taxonomy references, enabled per channel
 - **Multi-channel** — multiple watch channels per server, each with independent keywords
 - **Multi-server** — each server has its own configuration
 - **Bilingual** — English by default, French available per server

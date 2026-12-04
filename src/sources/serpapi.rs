@@ -152,7 +152,6 @@ mod tests {
             cron_schedule: "0 4 * * *".into(),
             language: "en".into(),
             enabled: true,
-            sources: "serpapi".into(),
             antcat_last_ref_id: 0,
             serp_api_key: api_key.map(|k| crypto.encrypt(k).unwrap()),
         }

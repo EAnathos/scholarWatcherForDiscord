@@ -5,7 +5,7 @@ use poise::{ApplicationContext, CreateReply};
 
 use crate::bot::custom_id::CustomId;
 use crate::bot::embeds::{self, StatusView};
-use crate::bot::{Context, Error, current_guild, reply};
+use crate::bot::{Context, Error, current_guild, reply, target_watch_channel};
 use crate::i18n::{t, tr};
 use crate::sources::SourceKind;
 use crate::watch::Schedule;
@@ -94,7 +94,13 @@ async fn channel_list(ctx: Context<'_>) -> Result<(), Error> {
     let lines: Vec<String> = channels
         .iter()
         .map(|c| {
-            format!("• <#{}>{} ({} {suffix})", c.channel_id, embeds::channel_label(c.name.as_deref()), c.keyword_count)
+            format!(
+                "• <#{}>{} ({} {suffix} · {})",
+                c.channel_id,
+                embeds::channel_label(c.name.as_deref()),
+                c.keyword_count,
+                embeds::source_names(&c.source_list())
+            )
         })
         .collect();
     reply(ctx, format!("**{}**\n{}", t(lang, "commands.watch.channel.list_title"), lines.join("\n"))).await
@@ -153,12 +159,19 @@ async fn language(ctx: Context<'_>, #[description = "Language"] lang: Language) 
     reply(ctx, tr(code, "commands.watch.language.success", &[("language", &code.to_uppercase())])).await
 }
 
-/// Choose which sources to use
+/// Choose which sources a watch channel uses
 #[poise::command(slash_command)]
-async fn sources(ctx: Context<'_>, #[description = "Source to toggle"] source: SourceKind) -> Result<(), Error> {
+async fn sources(
+    ctx: Context<'_>,
+    #[description = "Source to toggle"] source: SourceKind,
+    #[description = "Target watch channel (defaults to current channel)"]
+    #[channel_types("Text")]
+    channel: Option<GuildChannel>,
+) -> Result<(), Error> {
     let guild = current_guild(ctx).await?;
     let lang = &guild.language;
-    let mut enabled = guild.source_list();
+    let Some(watch_channel) = target_watch_channel(ctx, &guild, channel).await? else { return Ok(()) };
+    let mut enabled = watch_channel.source_list();
 
     if let Some(index) = enabled.iter().position(|s| *s == source) {
         if enabled.len() == 1 {
@@ -168,11 +181,13 @@ async fn sources(ctx: Context<'_>, #[description = "Source to toggle"] source: S
     } else {
         enabled.push(source);
     }
-    ctx.data().db.set_sources(&guild.id, &enabled).await?;
+    ctx.data().db.set_channel_sources(watch_channel.id, &enabled).await?;
 
+    let mention = format!("<#{}>", watch_channel.channel_id);
     let summary: Vec<String> =
         SourceKind::ALL.iter().map(|s| format!("{} {s}", if enabled.contains(s) { "✅" } else { "❌" })).collect();
-    reply(ctx, format!("{}\n{}", t(lang, "commands.watch.sources.updated"), summary.join("\n"))).await
+    let title = tr(lang, "commands.watch.sources.updated", &[("channel", &mention)]);
+    reply(ctx, format!("{title}\n{}", summary.join("\n"))).await
 }
 
 // ── /watch apikey ─────────────────────────────────────────────────────────
@@ -245,7 +260,6 @@ async fn status(ctx: Context<'_>) -> Result<(), Error> {
         channels: &channels,
         cron_schedule: &guild.cron_schedule,
         language: &guild.language,
-        sources: &guild.source_list(),
         enabled: guild.enabled,
         has_serpapi_key: guild.serp_api_key.is_some(),
     };
@@ -262,7 +276,8 @@ async fn run(ctx: Context<'_>) -> Result<(), Error> {
     if channels.is_empty() {
         return reply(ctx, t(lang, "commands.watch.run.no_channel")).await;
     }
-    if channels.iter().all(|c| c.keyword_count == 0) {
+    // A channel can run if it has keywords, or a source that needs none.
+    if !channels.iter().any(|c| c.keyword_count > 0 || c.source_list().iter().any(|s| !s.uses_keywords())) {
         return reply(ctx, t(lang, "commands.watch.run.no_keywords")).await;
     }
 

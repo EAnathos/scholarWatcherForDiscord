@@ -3,7 +3,6 @@
     "keywords": {
       "title": "Keywords",
       "description": "Manage watch keywords for a channel",
-      "not_a_watch_channel": "{{channel}} is not a watch channel. Use `/watch channel add` first, or specify a watch channel with the `channel` option.",
       "list": {
         "title": "📚 Watch Keywords",
         "empty": "No keywords configured yet. \nClick **➕ Add** to get started!",
@@ -42,7 +41,7 @@
         "status_desc": "Show current configuration",
         "schedule_desc": "Set daily check time (UTC)",
         "language_desc": "Change bot language",
-        "sources_desc": "Toggle a source on/off",
+        "sources_desc": "Toggle a source for a watch channel",
         "run_desc": "Force an immediate check",
         "links": "Links",
         "documentation": "Documentation",
@@ -79,8 +78,8 @@
         "success": "Language set to **{{language}}**."
       },
       "sources": {
-        "description": "Choose which sources to use",
-        "updated": "Sources updated:",
+        "description": "Choose which sources a watch channel uses",
+        "updated": "Sources updated for {{channel}}:",
         "min_one": "You must keep at least one source enabled."
       },
       "toggle": {
@@ -94,7 +93,6 @@
         "channels": "Channels",
         "schedule": "Schedule",
         "language": "Language",
-        "sources": "Sources",
         "active": "Active",
         "keywords_count": "Keywords",
         "api_key": "SerpApi Key",
@@ -136,6 +134,7 @@
   },
   "errors": {
     "no_permission": "You need the **Manage Server** permission to use this command.",
-    "generic": "An error occurred. Please try again later."
+    "generic": "An error occurred. Please try again later.",
+    "not_a_watch_channel": "{{channel}} is not a watch channel. Use `/watch channel add` first, or specify a watch channel with the `channel` option."
   }
 }
