@@ -28,7 +28,7 @@ impl Db {
     /// Connects and applies pending migrations from `migrations/`.
     pub async fn connect(url: &str) -> Result<Self> {
         let pool =
-            PgPoolOptions::new().max_connections(5).acquire_timeout(Duration::from_secs(10)).connect(url).await?;
+            PgPoolOptions::new().max_connections(5).acquire_timeout(Duration::from_secs(30)).connect(url).await?;
         sqlx::migrate!().run(&pool).await?;
         Ok(Self { pool })
     }
